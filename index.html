@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physiotherapy Exam - Al-Mqased Hospital</title>
+    <style>
+        :root {
+            --primary-color: #2b6cb0;
+            --primary-hover: #1a436d;
+            --bg-color: #f7fafc;
+            --card-bg: #ffffff;
+            --text-color: #2d3748;
+            --border-color: #e2e8f0;
+            --correct-bg: #c6f6d5;
+            --correct-border: #38a169;
+            --correct-text: #22543d;
+            --incorrect-bg: #fed7d7;
+            --incorrect-border: #e53e3e;
+            --incorrect-text: #742a2a;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 700px;
+            padding: 40px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .header {
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.6rem;
+            color: var(--primary-color);
+            margin: 0 0 10px 0;
+        }
+
+        .header p {
+            font-size: 0.95rem;
+            color: #718096;
+            margin: 0;
+        }
+
+        .reference-note {
+            font-size: 0.8rem;
+            color: #a0aec0;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        .stats-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .score-counter {
+            color: var(--correct-border);
+        }
+
+        .progress-bar {
+            height: 6px;
+            width: 100%;
+            background-color: var(--border-color);
+            border-radius: 3px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 2%;
+            transition: width 0.3s ease;
+        }
+
+        .question-counter {
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            line-height: 1.5;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .options-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0 0 30px 0;
+        }
+
+        .option-item {
+            margin-bottom: 12px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 14px 20px;
+            background-color: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .option-label:hover {
+            background-color: #edf2f7;
+            border-color: #cbd5e0;
+        }
+
+        .option-label input[type="radio"] {
+            margin-right: 15px;
+            transform: scale(1.2);
+            accent-color: var(--primary-color);
+        }
+
+        /* Verification States */
+        .option-label.correct-choice {
+            background-color: var(--correct-bg) !important;
+            border-color: var(--correct-border) !important;
+            color: var(--correct-text) !important;
+            font-weight: 600;
+        }
+
+        .option-label.correct-choice::after {
+            content: "✓ Correct";
+            position: absolute;
+            right: 20px;
+            font-size: 0.85rem;
+            color: var(--correct-border);
+        }
+
+        .option-label.incorrect-choice {
+            background-color: var(--incorrect-bg) !important;
+            border-color: var(--incorrect-border) !important;
+            color: var(--incorrect-text) !important;
+        }
+
+        .option-label.incorrect-choice::after {
+            content: "✗ Incorrect";
+            position: absolute;
+            right: 20px;
+            font-size: 0.85rem;
+            color: var(--incorrect-border);
+        }
+
+        .option-label.disabled-state {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .btn {
+            padding: 12px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-prev {
+            background-color: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-prev:hover {
+            background-color: #cbd5e0;
+        }
+
+        .btn-next {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-next:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .question-card {
+            display: none;
+        }
+
+        .question-card.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div class="header">
+        <h1>PHYSIOTHERAPY DEPARTMENT EXAM</h1>
+        <p>AL-MQASED HOSPITAL — 16/09/2021</p>
+        <div class="reference-note">Source Reference: امتحان نقابة 2021.docx</div>
+    </div>
+
+    <div class="stats-panel">
+        <div class="question-index-display">Progress</div>
+        <div class="score-counter">Score: <span id="currentScore">0</span> / 50</div>
+    </div>
+
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <form id="quizForm">
+        <!-- Question 1 -->
+        <div class="question-card active" data-index="1" data-correct="2">
+            <div class="question-counter">Question 1 of 50</div>
+            <div class="question-text">During an examination, the limitation of ultrasound imaging include which of the following?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q1" value="0"> Inability to clearly see cartilage in infants.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q1" value="1"> Disruption of cardiac pacemakers.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q1" value="2"> Difficulty penetrating bone and therefore visualizing internal structure of bones.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q1" value="3"> Inability to give a clear picture of tendons and therefore diagnose tendon tear.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 2 -->
+        <div class="question-card" data-index="2" data-correct="3">
+            <div class="question-counter">Question 2 of 50</div>
+            <div class="question-text">When visually examining active abduction of the arm to 150 degrees, what is the normal composition of the motion a therapist expect?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q2" value="0"> 150 degrees of the Glenohumeral motion and 0 degrees of scapulothoracic motion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q2" value="1"> 110 degrees of the Glenohumeral motion and 40 degrees of scapulothoracic motion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q2" value="2"> 75 degrees of the Glenohumeral motion and 75 degrees of scapulothoracic motion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q2" value="3"> 100 degrees of the Glenohumeral motion and 50 degrees of scapulothoracic motion.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 3 -->
+        <div class="question-card" data-index="3" data-correct="2">
+            <div class="question-counter">Question 3 of 50</div>
+            <div class="question-text">A patient present to physical therapy with complain of 7/10 ankle pain after an inversion injury earlier in the day. The patient does not want to bear weight on the involved side due to pain. There is slight ecchymosis observed over the lateral ankle and foot with significant swelling. The patient also tender to palpation on the tip of the lateral malleolus and area of the anterior talofibular ligament. In this case, what would be the therapist INITIAL action?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q3" value="0"> Ice and cross friction massage to the anterior talofibular ligament.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q3" value="1"> Compression wrap of both the foot and ankle.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q3" value="2"> Refer to radiography of the ankle.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q3" value="3"> Perform an anterior drawer test of ankle.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 4 -->
+        <div class="question-card" data-index="4" data-correct="3">
+            <div class="question-counter">Question 4 of 50</div>
+            <div class="question-text">A patient has adhesive capsulitis of the Glenohumeral joint. What is the expected greatest limitation of motion when performing shoulder ROM?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q4" value="0"> Flexion</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q4" value="1"> Abduction</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q4" value="2"> Medial rotation</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q4" value="3"> Lateral rotation</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 5 -->
+        <div class="question-card" data-index="5" data-correct="3">
+            <div class="question-counter">Question 5 of 50</div>
+            <div class="question-text">A patient with a transtibial amputation of 2 months duration complains of an intense burning pain that seems to emanate from the heel. This phantom pain mirrors the patient preoperative pain. What is the most likely previous source of this pain?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q5" value="0"> Dorsalis pedis artery obstruction.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q5" value="1"> Popliteal artery obstruction.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q5" value="2"> Damage to the superficial peroneal (fibular) nerve.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q5" value="3"> Damage to the tibial nerve.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 6 -->
+        <div class="question-card" data-index="6" data-correct="3">
+            <div class="question-counter">Question 6 of 50</div>
+            <div class="question-text">The interview with an 18-years-old female cross-country runners elicits a history of stiffness and diffuse ache in her right knee that is aggravated by prolonged sitting. Going down stairs is also painful. Based on this information, what is the LIKLEY diagnosis that should serve as a focus for the physical examination?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q6" value="0"> Iliotibial band friction syndrome.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q6" value="1"> Osgood-Schlatter disease.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q6" value="2"> Meniscal tear.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q6" value="3"> Patellofemoral syndrome.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 7 -->
+        <div class="question-card" data-index="7" data-correct="1">
+            <div class="question-counter">Question 7 of 50</div>
+            <div class="question-text">Idiopathic scoliosis is suspected in a 12-year-old girl. During the physical examination, what is the standard screening test for this condition?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q7" value="0"> Longsitting, forward bend test.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q7" value="1"> Standing, Adam’s forward bend test.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q7" value="2"> Sitting, rotation test to the right and left.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q7" value="3"> Standing, backward extension test.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 8 -->
+        <div class="question-card" data-index="8" data-correct="2">
+            <div class="question-counter">Question 8 of 50</div>
+            <div class="question-text">During observation of bilateral active straight leg raising in a supine position, the patient demonstrates progressively increasing lumber lordosis during lowering of the limbs with each successive lift. What is the MOST LIKELY cause of the observed excessive lordosis during the bilateral straight leg activity?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q8" value="0"> Muscle imbalance between the rectus femoris and the Sartorius muscle.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q8" value="1"> Weakness of both quadratus lumborum muscles.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q8" value="2"> Fatigue weakness of the rectus abdominis and oblique muscle groups.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q8" value="3"> Excessive elastic shortening of the ipsilateral hamstring muscle group.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 9 -->
+        <div class="question-card" data-index="9" data-correct="3">
+            <div class="question-counter">Question 9 of 50</div>
+            <div class="question-text">The physical therapist is instructing a new mother to perform range of motion and stretching for her newborn who has a clubfoot. In what direction should the therapist advise her to carefully stretch?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q9" value="0"> Plantarflexion and inversion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q9" value="1"> Plantarflexion and eversion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q9" value="2"> Dorsiflexion and inversion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q9" value="3"> Dorsiflexion and eversion.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 10 -->
+        <div class="question-card" data-index="10" data-correct="3">
+            <div class="question-counter">Question 10 of 50</div>
+            <div class="question-text">A patient has normal quadriceps strength but unilateral weakness (3/5) of the hamstring muscles on the right. What might the therapist observe during swing phase of gait?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q10" value="0"> Excessive compensatory hip extension on the sound side.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q10" value="1"> Decreased hip flexion followed by increased knee flexion on the weak side.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q10" value="2"> Excessive hip extension followed by abrupt knee extension on the weak side.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q10" value="3"> Excessive hip flexion followed by abrupt knee extension on the weak side.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 11 -->
+        <div class="question-card" data-index="11" data-correct="1">
+            <div class="question-counter">Question 11 of 50</div>
+            <div class="question-text">During examination of the right shoulder of a teenager with anterior shoulder pain, the physical therapist notices an excessive amount of scapular abduction during both shoulder flexion and abduction. Full range of Glenohumeral (GH) motion is achieved at the end of flexion and abduction. The axillary border of the scapula protrudes laterally beyond the thorax much more on the right as compared to the left. Which muscle(s) would be associated with excessive lengthening during the movements of shoulder flexion and abduction?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q11" value="0"> Serratus anterior.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q11" value="1"> Rhomboids.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q11" value="2"> Teres major.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q11" value="3"> Levator scapula.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 12 -->
+        <div class="question-card" data-index="12" data-correct="1">
+            <div class="question-counter">Question 12 of 50</div>
+            <div class="question-text">When the ankle is forcibly inverted and plantar flexed, which ligament is MOST FREQUENTLY sprained?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q12" value="0"> Deltoid.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q12" value="1"> Anterior talofibular.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q12" value="2"> Posterior talofibular.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q12" value="3"> Calcaneofibular.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 13 -->
+        <div class="question-card" data-index="13" data-correct="1">
+            <div class="question-counter">Question 13 of 50</div>
+            <div class="question-text">The left phrenic nerve of a patient was accidentally severed during thoracic surgery. Which muscles should the physical therapist strengthen in order to provide substitute function?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q13" value="0"> Transversus abdominis.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q13" value="1"> Scalenes.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q13" value="2"> Internal obliques.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q13" value="3"> External obliques.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 14 -->
+        <div class="question-card" data-index="14" data-correct="0">
+            <div class="question-counter">Question 14 of 50</div>
+            <div class="question-text">What would be a typical findings during the physical therapist’s examination of a patient diagnosed with myofascial pain syndrome (MPS)?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q14" value="0"> Few localized trigger points with referred pattern of pain during palpation.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q14" value="1"> Multiple generalized local tender points in muscle without referred pattern of pain.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q14" value="2"> Chronic fatigue, decreased exercise tolerance, and headaches.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q14" value="3"> Irritable bowel syndrome and sleep disturbance.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 15 -->
+        <div class="question-card" data-index="15" data-correct="3">
+            <div class="question-counter">Question 15 of 50</div>
+            <div class="question-text">During gait analysis, a therapist notes that a patient is lurching backward during stance phase. What is cause of this compensatory motion?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q15" value="0"> Gluteus medius weakness.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q15" value="1"> Hip and knee flexion contractures.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q15" value="2"> Quadriceps weakness.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q15" value="3"> Gluteus maximus weakness.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 16 -->
+        <div class="question-card" data-index="16" data-correct="3">
+            <div class="question-counter">Question 16 of 50</div>
+            <div class="question-text">When performing neural tension testing to the lower limb, which ankle position when combined with a straight leg raise will BEST bias the peroneal (fibular) nerve?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q16" value="0"> Dorsiflexion and eversion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q16" value="1"> Dorsiflexion and inversion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q16" value="2"> Plantarflexion and eversion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q16" value="3"> Plantarflexion and inversion.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 17 -->
+        <div class="question-card" data-index="17" data-correct="3">
+            <div class="question-counter">Question 17 of 50</div>
+            <div class="question-text">To prepare a patient with a cauda equine lesion for ambulation with crutches, what upper-quadrant muscles would be the most important to strengthen?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q17" value="0"> Upper trapezius, rhomboids, and levator scapulae.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q17" value="1"> Deltoid, coracobrachialis, and brachialis.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q17" value="2"> Middle trapezius, serratus anterior, and triceps.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q17" value="3"> Lower trapezius, latissimus dorsi, and pectoralis major.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 18 -->
+        <div class="question-card" data-index="18" data-correct="0">
+            <div class="question-counter">Question 18 of 50</div>
+            <div class="question-text">A patient recovering from stroke reports lack of feeling in the more affected hand. Light touch testing reveals lack of ability to tell when the stimulus is being applied (only 1 correct response out of 10 tests). What additional sensory tests should the therapist perform?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q18" value="0"> Test for pain and temperature.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q18" value="1"> Test for two-point discrimination.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q18" value="2"> Test for stereognosis.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q18" value="3"> Test for barognosis.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 19 -->
+        <div class="question-card" data-index="19" data-correct="3">
+            <div class="question-counter">Question 19 of 50</div>
+            <div class="question-text">A physical therapist observes a full-term infant in the neonatal intensive care unit (NICU) just after birth. The supine position, the shoulders are abducted and externally rotated, elbows and fingers are flexed, hips are abducted and externally rotated, and knees are flexed. What would this posturing be an indication of?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q19" value="0"> Upper extremity tone is abnormal.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q19" value="1"> Lower extremity tone is abnormal.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q19" value="2"> Tone is abnormal in both upper and lower extremities.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q19" value="3"> Tone is normal in both upper and lower extremities.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 20 -->
+        <div class="question-card" data-index="20" data-correct="1">
+            <div class="question-counter">Question 20 of 50</div>
+            <div class="question-text">While gait training a patient following a stroke, the therapist observes the knee on the hemiparetic side going into recurvatum during stance phase. What is the MOST LIKELY cause of this deviation?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q20" value="0"> Sever spasticity of the hamstrings or weakness of the gastrocnemius-soleus.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q20" value="1"> Weakness sever spasticity of the quadriceps.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q20" value="2"> Weakness of the gastrocnemius-soleus or spasticity of the pretibial muscles.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q20" value="3"> Weakness of both the gastrocnemius-soleus and pretibial muscles.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 21 -->
+        <div class="question-card" data-index="21" data-correct="1">
+            <div class="question-counter">Question 21 of 50</div>
+            <div class="question-text">An infant has been diagnosed with a complete rupture of C8 and T1 resulting in Klumpke’s paralysis. Which movement can be expected to be impaired?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q21" value="0"> Shoulder elevation.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q21" value="1"> Wrist flexion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q21" value="2"> Elbow extension.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q21" value="3"> Elbow supination.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 22 -->
+        <div class="question-card" data-index="22" data-correct="1">
+            <div class="question-counter">Question 22 of 50</div>
+            <div class="question-text">The vertebral artery test is performed with the patient supine and head supported off the table. The examiner passively moves the head and neck into extension, lateral flexion, and ipsilateral rotation. The position is maintained for 30 seconds and is repeated on both sides. Which of the following indicates a positive test?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q22" value="0"> Sensory changes occur in the face along with visual changes.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q22" value="1"> Dizziness or nystagmus occurs, indicating that the opposite side artery is being compressed.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q22" value="2"> Hearing difficulties and facial paralysis occur.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q22" value="3"> Dizziness or nystagmus occurs, indicating that the same side artery is being compressed.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 23 -->
+        <div class="question-card" data-index="23" data-correct="1">
+            <div class="question-counter">Question 23 of 50</div>
+            <div class="question-text">A patient with complete tetraplegia (ASIA A) at the C6 level is initially instructed to transfer using a transfer board. With shoulder externally rotated, how should the remaining upper extremity (UE) joints be positioned?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q23" value="0"> Forearms pronated with wrists and fingers extended.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q23" value="1"> Forearms supinated with wrists extended and fingers flexed.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q23" value="2"> Forearms pronated with wrists and fingers flexed.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q23" value="3"> Forearms supinated with wrists and fingers extended.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 24 -->
+        <div class="question-card" data-index="24" data-correct="1">
+            <div class="question-counter">Question 24 of 50</div>
+            <div class="question-text">A therapist is treating a child with spastic diplegia. What intervention can be used to promote relaxation?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q24" value="0"> Rhythmic stabilization.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q24" value="1"> Slow rocking on a therapy roll.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q24" value="2"> Spinning in a hommock.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q24" value="3"> Rolling and spinning on a scooter board.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 25 -->
+        <div class="question-card" data-index="25" data-correct="1">
+            <div class="question-counter">Question 25 of 50</div>
+            <div class="question-text">What intervention BEST illustrates selective stretching when working with a patient with spinal cord injury (C6 complete)?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q25" value="0"> Long finger flexors are fully ranged into extension with wrist extension.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q25" value="1"> Hamstrings are fully ranged to 110 degrees in supine.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q25" value="2"> Low back extensors are fully ranged in Longsitting.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q25" value="3"> Hamstrings are fully ranged in Longsitting.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 26 -->
+        <div class="question-card" data-index="26" data-correct="2">
+            <div class="question-counter">Question 26 of 50</div>
+            <div class="question-text">A physical therapist is performing sensory tests on a patient diagnosed with C6 nerve root impingement. Where should the testing concentrate?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q26" value="0"> Second, third, and fourth fingers, palmar surface.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q26" value="1"> Ulnar border of the hand (fifth finger).</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q26" value="2"> Palmar surface of the thumb and distal, radial forearm.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q26" value="3"> Medial (ulnar) forearm.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 27 -->
+        <div class="question-card" data-index="27" data-correct="0">
+            <div class="question-counter">Question 27 of 50</div>
+            <div class="question-text">During a finger-to-nose test, a patient demonstrates hesitancy in getting started and is then unable to control movement. The fingers slams into the side of the face, missing the nose completely. How should the therapist document this finding?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q27" value="0"> Dysmetria.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q27" value="1"> Dysdiadochokinesia.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q27" value="2"> Dyssynergia.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q27" value="3"> Intention tremor.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 28 -->
+        <div class="question-card" data-index="28" data-correct="3">
+            <div class="question-counter">Question 28 of 50</div>
+            <div class="question-text">A 3 years-old child with Arnold-Chiari malformation has a ventriculoperitoneal shunt in place. During physical therapy treatment, the child becomes agitated and irritable, then drowsy and listless. What should the therapist do in this situation?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q28" value="0"> Immediately place firm pressure over the fontanel.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q28" value="1"> Administer emergency oxygen.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q28" value="2"> Place the child in a head-down position.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q28" value="3"> Call for emergency medical services.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 29 -->
+        <div class="question-card" data-index="29" data-correct="3">
+            <div class="question-counter">Question 29 of 50</div>
+            <div class="question-text">A patient with traumatic brain injury exhibits strong spasticity in both lower extremities (limbs are held rigid extension). Using the Modified Ashworth Scale, the therapist gives this response which of the following grades?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q29" value="0"> 1+</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q29" value="1"> 2</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q29" value="2"> 3</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q29" value="3"> 4</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 30 -->
+        <div class="question-card" data-index="30" data-correct="2">
+            <div class="question-counter">Question 30 of 50</div>
+            <div class="question-text">A patient with coronary artery disease has been doing regular aerobic exercise on treadmill. If the patient fails to comply in taking prescribed beta-blockers medication and continues to exercise, what potential rebound effect could result?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q30" value="0"> Increase in blood pressure and decrease in heart rate during exercise.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q30" value="1"> Decrease in blood pressure and heart rate during exercise.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q30" value="2"> Increase in blood pressure and heart rate during exercise.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q30" value="3"> Decrease in blood pressure and increase in heart rate during exercise.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 31 -->
+        <div class="question-card" data-index="31" data-correct="3">
+            <div class="question-counter">Question 31 of 50</div>
+            <div class="question-text">What would a therapist who is examining the breathing pattern of a patient with complete (ASIA A) C5 spinal cord injury expect to observe?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q31" value="0"> Asymmetric lateral costal expansion due to ASIA A injury.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q31" value="1"> An increase subcostal angle due to air trapping from muscle weakness.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q31" value="2"> No diaphragmatic motion since the diaphragm is below the level of the lesion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q31" value="3"> Rising of the abdomen due to no abdominal muscle tone in the abdominal viscera.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 32 -->
+        <div class="question-card" data-index="32" data-correct="0">
+            <div class="question-counter">Question 32 of 50</div>
+            <div class="question-text">What will a patient with a significant right thoracic scoliosis demonstrate on examination?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q32" value="0"> Decrease breath sounds on the right.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q32" value="1"> Decrease thoracic rib elevation on the right.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q32" value="2"> Increase lateral costal expansion on the right.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q32" value="3"> Shortened internal and external intercostals on the right.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 33 -->
+        <div class="question-card" data-index="33" data-correct="2">
+            <div class="question-counter">Question 33 of 50</div>
+            <div class="question-text">A patient with a long history of cigarette smoking has been admitted to the hospital and presents with tachy-cardia, signs of lung infection, abnormal breath sounds in both lower lobes, and dullness to percussion. What should the therapist’s initial intervention focus on with this patient?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q33" value="0"> Getting the patient to quit smoking.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q33" value="1"> Breathing reeducation to increase efficiency of ventilation.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q33" value="2"> Airway clearance and secretion removal.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q33" value="3"> Graded inspiratory muscle training.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 34 -->
+        <div class="question-card" data-index="34" data-correct="3">
+            <div class="question-counter">Question 34 of 50</div>
+            <div class="question-text">Pursed lip breathing as part of the treatment regimen would be MOST appropriate for a patient with which condition?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q34" value="0"> Circumferential thoracic burns.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q34" value="1"> Asbestosis.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q34" value="2"> Rib fracture.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q34" value="3"> Emphysema.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 35 -->
+        <div class="question-card" data-index="35" data-correct="2">
+            <div class="question-counter">Question 35 of 50</div>
+            <div class="question-text">A patient is immersed up to the neck in a therapeutic pool. While exercising this patient, the therapist should take into consideration the physiological effects of immersion. Which significant result might occur?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q35" value="0"> Increased forced vital capacity.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q35" value="1"> Increased expiratory reserve volume.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q35" value="2"> Increased work of breathing.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q35" value="3"> Decreased pulmonary blood flow.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 36 -->
+        <div class="question-card" data-index="36" data-correct="3">
+            <div class="question-counter">Question 36 of 50</div>
+            <div class="question-text">A therapist is examining the gait of a patient with a transfemoral prosthesis. The patient circumducts the prosthetic limb during swing. The therapist needs to identify the cause of the gait deviation. What is the MOST likely prosthetic cause?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q36" value="0"> Unstable knee unit.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q36" value="1"> Inadequate socket flexion.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q36" value="2"> Sharp or high medial wall or abducted hip joint.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q36" value="3"> Inadequate suspension or loose socket.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 37 -->
+        <div class="question-card" data-index="37" data-correct="1">
+            <div class="question-counter">Question 37 of 50</div>
+            <div class="question-text">While ambulating a patient in the parallel bars, a therapist loses control and the patient falls, hitting his or her head on the bar. The patient lies motionless on the floor between the bars bleeding heavily from a scalp laceration. What is the first thing the therapist should do?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q37" value="0"> Apply a thick gauze and manual pressure to the scalp wound.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q37" value="1"> Check the responsiveness.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q37" value="2"> Call emergency medical services.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q37" value="3"> Immediately determine the patient’s heart rate and blood pressure.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 38 -->
+        <div class="question-card" data-index="38" data-correct="0">
+            <div class="question-counter">Question 38 of 50</div>
+            <div class="question-text">A soccer player with a Q angle in excess of 30 degrees exhibits abnormal Patellofemoral tracking. While playing soccer, what is the MOST often used device to address this problem?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q38" value="0"> Patellar stabilizing brace with a lateral buttress.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q38" value="1"> Patellar stabilizing brace with a medial buttress.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q38" value="2"> Neoprene sleeve with a patellar cutout.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q38" value="3"> Derotation brace.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 39 -->
+        <div class="question-card" data-index="39" data-correct="1">
+            <div class="question-counter">Question 39 of 50</div>
+            <div class="question-text">What is the BEST evidence to determine orthotic intervention to prevent inversion ankle sprain?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q39" value="0"> Meta-analysis of cohort studies.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q39" value="1"> Systematic reviews of randomized controlled trials.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q39" value="2"> Meta-analysis of multiple case studies.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q39" value="3"> Randomized double-blind controlled trials.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 40 -->
+        <div class="question-card" data-index="40" data-correct="3">
+            <div class="question-counter">Question 40 of 50</div>
+            <div class="question-text">A patient’s plan care includes use of iontophoresis for the management of calcific bursitis of the shoulder to administer this treatment using what current characteristics and polarity should be used?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q40" value="0"> Monophasic twin-peaked pulses using the positive pole.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q40" value="1"> Monophasic twin-peaked pulses using the negative pole.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q40" value="2"> Direct current using the positive pole.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q40" value="3"> Direct current using the negative pole.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 41 -->
+        <div class="question-card" data-index="41" data-correct="2">
+            <div class="question-counter">Question 41 of 50</div>
+            <div class="question-text">A patient with diabetes mellitus has had stage III decubitus ulcer over the right ischial tuberosity for the past 5 months. The ulcer is infected with Staphylococcus aureus, and necrotic tissue covers much of the wound. What therapeutic modality is CONTRAINDICATED in this situation?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q41" value="0"> Low-voltage, constant micro-amperage direct current.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q41" value="1"> High-voltage monophasic pulsed current.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q41" value="2"> Alternating/biphasic current.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q41" value="3"> Moist hot packs.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 42 -->
+        <div class="question-card" data-index="42" data-correct="0">
+            <div class="question-counter">Question 42 of 50</div>
+            <div class="question-text">When using continuous ultrasound in treating the hip of an obese patient, the GREATEST benefit might occur if the ultrasound frequency and dosage are set at which parameters?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q42" value="0"> 1 MHz and 1.5 watts/cm2.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q42" value="1"> 1 MHz and 0.5 watts/cm2.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q42" value="2"> 3 MHz and 1.5 watts/cm2.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q42" value="3"> 3 MHz and 0.5 watts/cm2.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 43 -->
+        <div class="question-card" data-index="43" data-correct="2">
+            <div class="question-counter">Question 43 of 50</div>
+            <div class="question-text">A physician requests that a physical therapist perform hydrocortisone iontophoresis over the shoulder of a patient with tendonitis. The therapist discovers that the patient has a pacemaker. In this case, what should the therapist do?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q43" value="0"> Perform the treatment since there is no contraindication.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q43" value="1"> Refer the patient to another physical therapist who has greater expertise is using iontophoresis for patient with pacemakers.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q43" value="2"> Consult with the physician about alternative forms of therapy; do not perform the iontophoresis treatment.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q43" value="3"> Administer the iontophoresis but only on the shoulder not near the chest wall.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 44 -->
+        <div class="question-card" data-index="44" data-correct="3">
+            <div class="question-counter">Question 44 of 50</div>
+            <div class="question-text">A child experienced a superficial partial-thickness burn from a scalding pot of a water affecting 26% of the thorax and neck. On what should the therapist’s INITIAL plan of care focus?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q44" value="0"> Return to pre-burn function and activities of daily living.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q44" value="1"> Pain management.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q44" value="2"> Infection management.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q44" value="3"> Chest wall mobility and prevention of scar contraction.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 45 -->
+        <div class="question-card" data-index="45" data-correct="1">
+            <div class="question-counter">Question 45 of 50</div>
+            <div class="question-text">A physical therapist is instructing an elderly patient how to perform bed mobility following a total hip replacement. Therapist should carefully consider the effects of aging that relate to skin. What is one such effect?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q45" value="0"> Increase perception of pain.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q45" value="1"> Impaired sensory integrity.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q45" value="2"> Increase skin elasticity.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q45" value="3"> Increased inflammatory responsiveness.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 46 -->
+        <div class="question-card" data-index="46" data-correct="0">
+            <div class="question-counter">Question 46 of 50</div>
+            <div class="question-text">A patient with a 10-year history of discoid lupus erythematosus presents with multiple discoid skin lesion that are raised and red and contain scaling plaques with central atrophy on the lower extremities. Topical corticosteroid creams are being used. What should be the focus of the therapist’s initial plan of care?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q46" value="0"> Range of motion (ROM) exercises and prevention of deformity.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q46" value="1"> Lightweight splints to provide joint protection.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q46" value="2"> Aerobic training using a treadmill.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q46" value="3"> Resistive training using weights at 60% to 80%, one repetition maximum.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 47 -->
+        <div class="question-card" data-index="47" data-correct="1">
+            <div class="question-counter">Question 47 of 50</div>
+            <div class="question-text">On the third day following a cesarean delivery, what should a physical therapist’s intervention include?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q47" value="0"> Gentle partial sit-ups and head lifts.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q47" value="1"> Breathing, coughing, and pelvic floor exercise.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q47" value="2"> Low-intensity aerobic conditioning.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q47" value="3"> Pelvic tilts on all fours.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 48 -->
+        <div class="question-card" data-index="48" data-correct="2">
+            <div class="question-counter">Question 48 of 50</div>
+            <div class="question-text">An elderly male patient is not able to participate in rehabilitation. He is lethargic, complains nausea and painful urination, and seems to be feverish. The therapist should inform his primary care physician if which of the following is suspected?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q48" value="0"> Bladder cancer.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q48" value="1"> Benign prostatic hyperplasia.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q48" value="2"> Urinary tract infection.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q48" value="3"> Renal calculi (kidney stones).</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 49 -->
+        <div class="question-card" data-index="49" data-correct="3">
+            <div class="question-counter">Question 49 of 50</div>
+            <div class="question-text">A patient had anterior cruciate ligament (ACL) reconstructive surgery 2 weeks ago. During the initial examination, the physical therapist noticed marked edema around the knee and calf. Knee passive range of motion (PROM) was limited from -5 degrees extension to 90 degrees of flexion. Hip PROM was within normal limits. Ankle dorsiflexion was limited to 0 degrees because of pulling pain in the calf. Marked tenderness to superficial palpation to anterior knee and posterior calf and increased temperature were also noted. The patient is experiencing calf pain and discomfort when standing during partial weight-bearing ambulation. Upon completion of the examination, what is the BEST intervention at this time?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q49" value="0"> Isometric and PROM for the knee.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q49" value="1"> Massage to knee and calf to help alleviate the expected postsurgical edema.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q49" value="2"> Ice and interferential current to alleviate edema and facilitate.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q49" value="3"> Immediate referral to the surgeon.</label></li>
+            </ul>
+        </div>
+
+        <!-- Question 50 -->
+        <div class="question-card" data-index="50" data-correct="1">
+            <div class="question-counter">Question 50 of 50</div>
+            <div class="question-text">A patient with a body mass index (BMI) of 37 is referred to physical therapy for exercise conditioning. What are additional clinical manifestation associated with the BMI that this patient might exhibit?</div>
+            <ul class="options-list">
+                <li class="option-item"><label class="option-label"><input type="radio" name="q50" value="0"> Hyperpnea and hyperpituitarism.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q50" value="1"> Hypertension and hyperinsulinism.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q50" value="2"> Hormone-related cancer.</label></li>
+                <li class="option-item"><label class="option-label"><input type="radio" name="q50" value="3"> Hypolipoproteinemia and hypotension.</label></li>
+            </ul>
+        </div>
+
+        <div class="nav-buttons">
+            <button type="button" class="btn btn-prev" id="prevBtn" disabled>Previous</button>
+            <button type="button" class="btn btn-next" id="nextBtn">Next</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const questions = document.querySelectorAll('.question-card');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const progressFill = document.getElementById('progressFill');
+    const currentScoreDisplay = document.getElementById('currentScore');
+    const indexDisplay = document.querySelector('.question-index-display');
+    
+    let currentIndex = 0;
+    let totalScore = 0;
+    
+    // Tracks tracked graded question indexes to prevent multiple score additions
+    const gradedQuestions = new Set();
+
+    function updateQuiz() {
+        // Toggle Active Card Display
+        questions.forEach((q, index) => {
+            if (index === currentIndex) {
+                q.classList.add('active');
+            } else {
+                q.classList.remove('active');
+            }
+        });
+
+        // Update Progress UI components
+        const currentNum = currentIndex + 1;
+        indexDisplay.textContent = `Question ${currentNum} / ${questions.length}`;
+        
+        const progressPercent = (currentNum / questions.length) * 100;
+        progressFill.style.width = progressPercent + '%';
+
+        // Update Navigation Button States
+        prevBtn.disabled = currentIndex === 0;
+        if (currentIndex === questions.length - 1) {
+            nextBtn.textContent = 'Finish';
+        } else {
+            nextBtn.textContent = 'Next';
+        }
+    }
+
+    // Set up real-time interaction listeners for answer options
+    questions.forEach((card, qIndex) => {
+        const labels = card.querySelectorAll('.option-label');
+        const radios = card.querySelectorAll('input[type="radio"]');
+        const correctValue = card.getAttribute('data-correct');
+
+        radios.forEach((radio) => {
+            radio.addEventListener('change', (e) => {
+                const selectedLabel = e.target.closest('.option-label');
+                const selectedValue = e.target.value;
+
+                // Lock all inputs within the current question card once picked
+                labels.forEach(l => l.classList.add('disabled-state'));
+                radios.forEach(r => r.disabled = true);
+
+                // Check selection legitimacy and update color styling metrics
+                if (selectedValue === correctValue) {
+                    selectedLabel.classList.add('correct-choice');
+                    if (!gradedQuestions.has(qIndex)) {
+                        totalScore++;
+                        gradedQuestions.add(qIndex);
+                    }
+                } else {
+                    selectedLabel.classList.add('incorrect-choice');
+                    // Reveal exact target matching options immediately
+                    labels.forEach(l => {
+                        if (l.querySelector('input').value === correctValue) {
+                            l.classList.add('correct-choice');
+                        }
+                    });
+                    gradedQuestions.add(qIndex);
+                }
+                
+                // Keep the structural layout status sync metrics verified
+                currentScoreDisplay.textContent = totalScore;
+            });
+        });
+    });
+
+    nextBtn.addEventListener('click', () => {
+        if (currentIndex < questions.length - 1) {
+            currentIndex++;
+            updateQuiz();
+        } else {
+            alert(`Exam completed! Your final score is ${totalScore} out of ${questions.length}.`);
+        }
+    });
+
+    prevBtn.addEventListener('click', () => {
+        if (currentIndex > 0) {
+            currentIndex--;
+            updateQuiz();
+        }
+    });
+
+    // Run structural setups on initialization
+    updateQuiz();
+</script>
+
+</body>
+</html>
